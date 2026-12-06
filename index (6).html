@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100-Day Push-Up Tracker</title>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#d7261e"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Push-Ups">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's logbook, direct and energetic
+   IDEA: the tally board on a gym wall, one square per day
+   PICTURE: a 10x10 board of days that fills red as you finish them
+   COLOUR and TYPE: white or charcoal ground, training red accent; Barlow Condensed + Barlow
+   LAYOUT: title, board beside stats, today's checklist, max-rep tests */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#15171a,#f1f1ef);--mut:light-dark(#5f636a,#a3a7ad);--line:light-dark(#e2e2df,#2c2e31);--card:light-dark(#f4f4f2,#1c1d1f);--red:#d7261e;--red2:light-dark(#fbe1de,#43201d);--ok:light-dark(#1d7a46,#4cc27e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:clamp(32px,6vw,48px);margin:0;text-wrap:balance}
+h2{font-size:28px;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,44px) max(5vw,16px)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="application/json" id="state">{}</script>
+</head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-bottom:20px;border-bottom:4px solid var(--red)}
+.top p{margin:6px 0 0;color:var(--mut)}
+.start{display:flex;flex-direction:column;font-size:14px;color:var(--mut)}
+.start input{margin-top:4px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+</style>
+<header class="wrap top" style="padding-top:clamp(20px,4vw,44px)">
+  <div><h1>100-Day Push-Up Challenge</h1><p>Chest, shoulders, biceps and traps. Tick each exercise as you finish it.</p></div>
+  <label class="start">Start date<input type="date" id="start"></label>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,40px);align-items:start}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.cell{aspect-ratio:1;border:0;border-radius:6px;background:var(--card);font:600 clamp(11px,2.4vw,15px)/1 Barlow,sans-serif;color:var(--mut);cursor:pointer;padding:0;position:relative}
+.cell.light{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.cell.part{background:var(--red2);color:var(--ink)}
+.cell.done{background:var(--red);color:#fff}
+.cell.today{box-shadow:inset 0 0 0 3px var(--ink)}
+.cell.sel{outline:3px solid var(--red);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--card)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border-radius:10px;padding:14px 16px}
+.stat .num{font-size:clamp(32px,5vw,44px)}
+.stat span{display:block;font-size:14px;color:var(--mut)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:14px;overflow:hidden}
+.bar div{height:100%;background:var(--red);transition:width .4s}
+.saved{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap main" aria-label="Progress">
+  <div>
+    <div class="board" id="board"></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>Done</span><span><i style="background:var(--red2)"></i>Started</span><span><i style="box-shadow:inset 0 0 0 1px var(--line);background:none"></i>Light day</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Today</span></div>
+  </div>
+  <div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="sDays">0</div><span>of 100 days done</span></div>
+      <div class="stat"><div class="num" id="sReps">0</div><span>reps logged</span></div>
+      <div class="stat"><div class="num" id="sStreak">0</div><span>day streak</span></div>
+      <div class="stat"><div class="num" id="sToday">1</div><span id="sTodayL">today's day</span></div>
+    </div>
+    <div class="bar"><div id="bar" style="width:0"></div></div>
+    <div class="saved" id="saved">Progress saves automatically on this device.</div>
+  </div>
+</section>
+
+<style>
+.day{background:var(--card);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.dhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.dhead p{margin:4px 0 0;color:var(--mut)}
+.nav{display:flex;gap:8px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.list label{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 2px;cursor:pointer}
+.list input{width:26px;height:26px;accent-color:var(--red);flex:none}
+.list .nm{flex:1}
+.list .rp{font:700 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.list .tag{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:6px}
+.list input:checked~.nm{text-decoration:line-through;color:var(--mut)}
+.tip{margin:14px 0 0;font-size:15px;color:var(--mut)}
+.dfoot{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.msg{font-weight:600;color:var(--ok)}
+</style>
+<section class="wrap" style="padding-top:0" aria-label="Workout">
+  <div class="day">
+    <div class="dhead">
+      <div><h2 id="dTitle">Day 1</h2><p id="dSub"></p></div>
+      <div class="nav"><button class="btn" id="prev" aria-label="Previous day">&larr;</button><button class="btn" id="goToday">Today</button><button class="btn" id="next" aria-label="Next day">&rarr;</button></div>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="tip" id="tip"></p>
+    <div class="dfoot"><button class="btn pri" id="all">Mark all done</button><button class="btn" id="clear">Clear day</button><span class="msg" id="msg"></span></div>
+  </div>
+</section>
+
+<style>
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.tests label{background:var(--card);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
+.tests input{height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font:700 24px "Barlow Condensed",sans-serif;width:100%}
+.rules{margin:20px 0 0;padding-left:20px;color:var(--mut)}
+.rules li{margin:4px 0}
+@media(max-width:600px){.tests{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap" style="padding-top:0" aria-label="Max rep tests">
+  <h2>Max push-up tests</h2>
+  <div class="tests">
+    <label>Day 1 max (one set)<input type="number" min="0" inputmode="numeric" data-t="1" placeholder="0"></label>
+    <label>Day 50 max (one set)<input type="number" min="0" inputmode="numeric" data-t="50" placeholder="0"></label>
+    <label>Day 100 max (one set)<input type="number" min="0" inputmode="numeric" data-t="100" placeholder="0"></label>
+  </div>
+  <ul class="rules">
+    <li>Every 7th day is a light day: 50 easy regular push-ups.</li>
+    <li>Lower slowly, taking 2–3 seconds. Warm up your wrists and shoulders first.</li>
+    <li>Stop if you feel sharp pain. Eat enough protein and sleep 7+ hours.</li>
+  </ul>
+</section>
+
+<script>
+{
+const TPL='<!DOCTYPE html>\n'+document.documentElement.outerHTML.replace(/^<html[^>]*>/,'<html lang="en">');
+const PH=[
+ {n:"Phase 1: Build a base",a:1,b:25,tip:"Use your knees on any move you can't do cleanly yet. Try 4 sets spread through the day.",ex:[["Regular push-ups",40],["Wide push-ups",20],["Pike push-ups",20],["Reverse-hand push-ups (on knees)",20],["Scapular push-ups",15,1]]},
+ {n:"Phase 2: Add difficulty",a:26,b:50,tip:"Feet on a chair for decline push-ups. Move reverse-hand push-ups off your knees if your wrists feel fine.",ex:[["Regular push-ups",30],["Decline push-ups",25],["Pike push-ups",25],["Reverse-hand push-ups",20],["Scapular push-ups",20,1]]},
+ {n:"Phase 3: Get stronger",a:51,b:75,tip:"Harder versions now. Keep every rep slow and controlled.",ex:[["Decline push-ups",25],["Diamond push-ups",25],["Raised-feet pike push-ups",25],["Reverse-hand push-ups",25],["Pike shrugs",20,1]]},
+ {n:"Phase 4: Peak",a:76,b:100,tip:"If a move is too hard, do what you can with good form and finish with an easier version.",ex:[["Decline push-ups",30],["Raised-feet pike push-ups",30],["Archer push-ups (10 per side)",20],["Reverse-hand push-ups",20],["Pike shrugs",30,1]]}];
+const LIGHT=[["Easy regular push-ups",50]];
+const $=id=>document.getElementById(id);
+const phase=d=>PH.find(p=>d>=p.a&&d<=p.b);
+const isLight=d=>d%7===0;
+const exOf=d=>isLight(d)?LIGHT:phase(d).ex;
+const pad=n=>String(n).padStart(2,'0');
+const ymd=t=>t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+let S={};try{S=JSON.parse($('state').textContent)||{}}catch(e){}
+try{const L=JSON.parse(localStorage.getItem('pu100')||'null');if(L&&(L.ts||0)>(S.ts||0))S=L}catch(e){}
+S.done=S.done||{};S.tests=S.tests||{};
+if(!S.start)S.start=ymd(new Date());
+const todayNo=()=>{const n=Math.round((parse(ymd(new Date()))-parse(S.start))/864e5)+1;return n};
+const clampD=n=>Math.min(100,Math.max(1,n));
+let sel=clampD(todayNo());
+const checked=d=>S.done[d]||[];
+const status=d=>{const ex=exOf(d),c=checked(d);if(!c.length)return'';const need=ex.map((e,i)=>e[2]?-1:i).filter(i=>i>=0);return need.every(i=>c.includes(i))?'done':'part'};
+const dayDone=d=>status(d)==='done';
+const fmt=n=>n.toLocaleString();
+
+function renderBoard(){
+  const t=todayNo();let h='';
+  for(let d=1;d<=100;d++){
+    const c=['cell',status(d),isLight(d)&&!status(d)?'light':'',d===t?'today':'',d===sel?'sel':''].filter(Boolean).join(' ');
+    h+=`<button class="${c}" data-d="${d}" aria-label="Day ${d}${dayDone(d)?', done':''}">${d}</button>`;
+  }
+  $('board').innerHTML=h;
+}
+function renderStats(){
+  let days=0,reps=0;
+  for(let d=1;d<=100;d++){if(dayDone(d))days++;const ex=exOf(d);for(const i of checked(d))if(ex[i])reps+=ex[i][1]}
+  const t=todayNo();let s=0,d=clampD(t);if(t>=1&&t<=100&&!dayDone(d))d--;
+  while(d>=1&&dayDone(d)){s++;d--}
+  $('sDays').textContent=days;$('sReps').textContent=fmt(reps);$('sStreak').textContent=s;
+  if(t<1){$('sToday').textContent='–';$('sTodayL').textContent='starts in '+(1-t)+' day'+(1-t>1?'s':'')}
+  else if(t>100){$('sToday').textContent='100';$('sTodayL').textContent='challenge finished'}
+  else{$('sToday').textContent=t;$('sTodayL').textContent="today's day"}
+  $('bar').style.width=days+'%';
+}
+function renderDay(){
+  const ex=exOf(sel),c=checked(sel),date=parse(S.start);date.setDate(date.getDate()+sel-1);
+  $('dTitle').textContent='Day '+sel+(isLight(sel)?' · Light day':'');
+  $('dSub').textContent=phase(sel).n+' · '+date.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('list').innerHTML=ex.map((e,i)=>`<li><label><input type="checkbox" data-i="${i}"${c.includes(i)?' checked':''}><span class="nm">${e[0]}${e[2]?'<span class="tag">Bonus · traps</span>':''}</span><span class="rp">×${e[1]}</span></label></li>`).join('');
+  const test=[1,50,100].includes(sel)?' Test your max regular push-ups in one set today and log it below.':'';
+  $('tip').textContent=(isLight(sel)?'Recovery day: keep it easy so your joints and muscles can rest.':phase(sel).tip)+test;
+  $('msg').textContent=dayDone(sel)?'Day complete':'';
+  $('prev').disabled=sel===1;$('next').disabled=sel===100;
+}
+function renderTests(){for(const el of document.querySelectorAll('[data-t]'))el.value=S.tests[el.dataset.t]??''}
+function render(){renderBoard();renderStats();renderDay()}
+
+let art=null,timer=0,ro=false;
+function save(){
+  S.ts=Date.now();
+  try{localStorage.setItem('pu100',JSON.stringify(S))}catch(e){}
+  if(!art||ro)return;
+  $('saved').textContent='Saving…';
+  clearTimeout(timer);timer=setTimeout(async()=>{
+    const json=JSON.stringify(S).replace(/</g,'\\u003c');
+    const html=TPL.replace(/(<script type="application\/json" id="state">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+    try{await art.publish(html);$('saved').textContent='Saved to your tracker.'}
+    catch(e){const k=String(e&&(e.code||e.message)||'');
+      if(/not_granted|not_writer/.test(k)){ro=true;$('saved').textContent='View only: progress is saved on this device.'}
+      else if(!/conflict/.test(k))$('saved').textContent='Could not sync. Progress saves automatically on this device.'}
+  },1500);
+}
+
+$('board').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;sel=+b.dataset.d;render()});
+$('list').addEventListener('change',e=>{const i=+e.target.dataset.i;let c=checked(sel).filter(x=>x!==i);if(e.target.checked)c.push(i);if(c.length)S.done[sel]=c.sort();else delete S.done[sel];render();save()});
+$('all').addEventListener('click',()=>{S.done[sel]=exOf(sel).map((e,i)=>i);render();save()});
+$('clear').addEventListener('click',()=>{delete S.done[sel];render();save()});
+$('prev').addEventListener('click',()=>{sel=clampD(sel-1);render()});
+$('next').addEventListener('click',()=>{sel=clampD(sel+1);render()});
+$('goToday').addEventListener('click',()=>{sel=clampD(todayNo());render()});
+$('start').value=S.start;
+$('start').addEventListener('change',e=>{if(!e.target.value)return;S.start=e.target.value;sel=clampD(todayNo());render();save()});
+for(const el of document.querySelectorAll('[data-t]'))el.addEventListener('change',()=>{const v=el.value===''?undefined:Math.max(0,parseInt(el.value,10)||0);if(v===undefined)delete S.tests[el.dataset.t];else S.tests[el.dataset.t]=v;save()});
+renderTests();render();
+if(window.claude&&claude.use)claude.use('artifact').then(a=>{art=a;if(a)$('saved').textContent='Progress saves to your tracker.'}).catch(()=>{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{})</script>
+</body></html>
