@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "app.vercel.tracker_4tk29djdj_jojs_projects_c466994f.twa",
-        "sha256_cert_fingerprints": ["B0:E2:47:E5:64:10:10:E1:CC:7D:68:A8:D8:D0:93:21:71:76:5D:BB:5E:BC:81:87:89:DA:F7:19:79:2C:51:45"]
+        "package_name": "app.vercel.tracker_woad_zeta.twa",
+        "sha256_cert_fingerprints": ["59:DC:FE:91:32:28:18:F3:C1:26:73:CA:57:6D:1F:15:A2:20:D8:B7:90:FE:09:F4:46:E9:E8:73:12:52:A6:F5"]
       }
     }]
