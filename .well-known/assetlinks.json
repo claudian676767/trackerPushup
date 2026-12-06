@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.tracker_4tk29djdj_jojs_projects_c466994f.twa",
+        "sha256_cert_fingerprints": ["B0:E2:47:E5:64:10:10:E1:CC:7D:68:A8:D8:D0:93:21:71:76:5D:BB:5E:BC:81:87:89:DA:F7:19:79:2C:51:45"]
+      }
+    }]
