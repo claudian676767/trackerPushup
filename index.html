@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100-Day Push-Up Tracker</title>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#d7261e"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Push-Ups">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's logbook, direct and energetic
+   IDEA: the tally board on a gym wall, one square per day
+   PICTURE: a 10x10 board of days that fills red as you finish them, a flame for the streak
+   COLOUR and TYPE: white or charcoal ground, training red, flame orange; Barlow Condensed + Barlow
+   LAYOUT: title + goal, board beside stats, quote, today's checklist, max-rep tests */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#15171a,#f1f1ef);--mut:light-dark(#5f636a,#a3a7ad);--line:light-dark(#e2e2df,#2c2e31);--card:light-dark(#f4f4f2,#1c1d1f);--red:#d7261e;--red2:light-dark(#fbe1de,#43201d);--fire:#ff7a00;--ok:light-dark(#1d7a46,#4cc27e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:clamp(32px,6vw,48px);margin:0;text-wrap:balance}
+h2{font-size:28px;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,44px) max(5vw,16px)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between;padding-bottom:20px;border-bottom:4px solid var(--red)}
+.top p{margin:6px 0 0;color:var(--mut)}
+.set{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end}
+.fld{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:4px}
+.fld input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:44px;min-width:52px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#custom{width:84px}
+</style>
+<header class="wrap top" style="padding-top:clamp(20px,4vw,44px)">
+  <div><h1>100-Day Push-Up Challenge</h1><p id="goalLine">100 push-ups a day, 10,000 in total.</p></div>
+  <div class="set">
+    <div class="fld">Push-ups per day<div class="chips" id="chips"></div></div>
+    <label class="fld">Custom<input type="number" id="custom" min="10" max="300" inputmode="numeric" placeholder="e.g. 40"></label>
+    <label class="fld">Start date<input type="date" id="start"></label>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,40px);align-items:start}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.cell{aspect-ratio:1;border:0;border-radius:6px;background:var(--card);font:600 clamp(11px,2.4vw,15px)/1 Barlow,sans-serif;color:var(--mut);cursor:pointer;padding:0}
+.cell.light{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.cell.part{background:var(--red2);color:var(--ink)}
+.cell.done{background:var(--red);color:#fff}
+.cell.today{box-shadow:inset 0 0 0 3px var(--ink)}
+.cell.sel{outline:3px solid var(--red);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--card)}
+.streak{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+.streak svg{width:56px;height:64px;flex:none;transition:filter .3s,opacity .3s}
+.streak.off svg{filter:grayscale(1);opacity:.35}
+.streak.dim svg{opacity:.6}
+.streak.pop svg{animation:pop .7s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.3) rotate(-6deg)}100%{transform:scale(1)}}
+.streak .num{font-size:clamp(40px,6vw,52px)}
+.streak p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border-radius:10px;padding:14px 16px}
+.stat .num{font-size:clamp(30px,5vw,40px)}
+.stat span{display:block;font-size:14px;color:var(--mut)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:14px;overflow:hidden}
+.bar div{height:100%;background:var(--red);transition:width .4s}
+.saved{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap main" aria-label="Progress">
+  <div>
+    <div class="board" id="board"></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>Done</span><span><i style="background:var(--red2)"></i>Started</span><span><i style="box-shadow:inset 0 0 0 1px var(--line);background:none"></i>Easy day</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Today</span></div>
+  </div>
+  <div>
+    <div class="streak off" id="streak">
+      <svg viewBox="0 0 56 64" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d7261e"/><stop offset=".6" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffc233"/></linearGradient></defs><path d="M28 2c3 10 15 17 15 33a15 15 0 0 1-30 0c0-8 4-13 8-17 0 6 3 9 6 10-2-9 0-18 1-26z" fill="url(#fl)"/><path d="M28 34c2 5 7 8 7 15a7 7 0 0 1-14 0c0-5 3-7 4-10 0 3 2 4 3 5 0-4-1-7 0-10z" fill="#ffe08a"/></svg>
+      <div><div class="num" id="sStreak">0</div><p id="streakTxt">day streak</p></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="sDays">0</div><span>of 100 days done</span></div>
+      <div class="stat"><div class="num" id="sToday">1</div><span id="sTodayL">today's day</span></div>
+      <div class="stat"><div class="num" id="sReps">0</div><span id="sRepsL">of 10,000 push-ups</span></div>
+      <div class="stat"><div class="num" id="sEnd">–</div><span id="sEndL">finish date</span></div>
+    </div>
+    <div class="bar"><div id="bar" style="width:0"></div></div>
+    <div class="saved">Progress saves automatically on this device.</div>
+  </div>
+</section>
+
+<style>
+.quote{margin:0 0 14px;padding:18px 22px;border-left:5px solid var(--red);background:var(--card);border-radius:0 12px 12px 0;font:600 clamp(19px,2.6vw,24px)/1.3 "Barlow Condensed",Barlow,sans-serif}
+.quote small{display:block;font:400 13px/1.4 Barlow,sans-serif;color:var(--mut);margin-top:6px}
+.miss{display:none;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--red2);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.miss.on{display:flex}
+.day{background:var(--card);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.dhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.dhead p{margin:4px 0 0;color:var(--mut)}
+.nav{display:flex;gap:8px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.list label{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 2px;cursor:pointer}
+.list input{width:26px;height:26px;accent-color:var(--red);flex:none}
+.list .nm{flex:1}
+.list .rp{font:700 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.list .tag{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.list input:checked~.nm{text-decoration:line-through;color:var(--mut)}
+.skipped{padding:18px 0;border-top:1px solid var(--line);color:var(--mut)}
+.tip{margin:14px 0 0;font-size:15px;color:var(--mut)}
+.dfoot{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.msg{font-weight:600;color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:min(92vw,420px);display:flex;gap:10px;align-items:center;transition:transform .35s;z-index:9}
+.toast.on{transform:translate(-50%,0)}
+.toast svg{width:22px;height:26px;flex:none}
+</style>
+<section class="wrap" style="padding-top:0" aria-label="Workout">
+  <blockquote class="quote" id="quote"></blockquote>
+  <div class="miss" id="miss"><span id="missTxt"></span><button class="btn" id="missBtn">Skip that day</button></div>
+  <div class="day">
+    <div class="dhead">
+      <div><h2 id="dTitle">Day 1</h2><p id="dSub"></p></div>
+      <div class="nav"><button class="btn" id="prev" aria-label="Previous day">&larr;</button><button class="btn" id="goToday">Today</button><button class="btn" id="next" aria-label="Next day">&rarr;</button></div>
+    </div>
+    <div id="body"></div>
+    <p class="tip" id="tip"></p>
+    <div class="dfoot"><button class="btn pri" id="all">Mark all done</button><button class="btn" id="clear">Clear</button><button class="btn" id="skip">Skip today</button><span class="msg" id="msg"></span></div>
+  </div>
+</section>
+
+<style>
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.tests label{background:var(--card);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
+.tests input{height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font:700 24px "Barlow Condensed",sans-serif;width:100%}
+.rules{margin:20px 0 0;padding-left:20px;color:var(--mut)}
+.rules li{margin:4px 0}
+@media(max-width:600px){.tests{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap" style="padding-top:0" aria-label="Max rep tests">
+  <h2>Max push-up tests</h2>
+  <div class="tests">
+    <label>Day 1 max (one set)<input type="number" min="0" inputmode="numeric" data-t="1" placeholder="0"></label>
+    <label>Day 50 max (one set)<input type="number" min="0" inputmode="numeric" data-t="50" placeholder="0"></label>
+    <label>Day 100 max (one set)<input type="number" min="0" inputmode="numeric" data-t="100" placeholder="0"></label>
+  </div>
+  <ul class="rules">
+    <li>Skipping moves your plan back one day, so you still finish all 100 days and every push-up.</li>
+    <li>Skipped days pause your streak without breaking it. A missed day with no skip ends it.</li>
+    <li>Every 7th day is an easy day: same number of reps, all as incline push-ups (hands on a bed or table).</li>
+    <li>Stop if you feel sharp pain, and rest until it's gone. Eat enough protein and sleep 7+ hours.</li>
+  </ul>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const PH=[
+ {n:"Phase 1: Build a base",a:1,b:25,tip:"Use your knees on any move you can't do cleanly yet. Split the reps into sets through the day.",ex:[["Regular push-ups",40],["Wide push-ups",20],["Pike push-ups",20],["Reverse-hand push-ups (on knees)",20],["Scapular push-ups",15,1]]},
+ {n:"Phase 2: Add difficulty",a:26,b:50,tip:"Feet on a chair for decline push-ups. Keep reverse-hand push-ups on your knees if your shoulder or wrists complain.",ex:[["Regular push-ups",30],["Decline push-ups",25],["Pike push-ups",25],["Reverse-hand push-ups",20],["Scapular push-ups",20,1]]},
+ {n:"Phase 3: Get stronger",a:51,b:75,tip:"Harder versions now. Keep every rep slow and controlled.",ex:[["Decline push-ups",25],["Diamond push-ups",25],["Raised-feet pike push-ups",25],["Reverse-hand push-ups",25],["Pike shrugs",20,1]]},
+ {n:"Phase 4: Peak",a:76,b:100,tip:"If a move is too hard, do what you can with good form and finish with an easier version.",ex:[["Decline push-ups",30],["Raised-feet pike push-ups",30],["Archer push-ups (half per side)",20],["Reverse-hand push-ups",20],["Pike shrugs",30,1]]}];
+const Q=["Day one. The hardest rep is the first one.","Show up again. That's the whole secret.","Small reps every day add up to big change.","You don't need to feel ready. Just start.","Strength is built quietly, one set at a time.","Your only competition is yesterday's you.","Rest when you need to. Quit never.","Done is better than perfect.","Every push-up is a vote for the person you're becoming.","Ten days in. The habit is taking shape.","Discipline is remembering what you want.","Slow reps, strong body.","You're tougher than your excuses.","Progress hides in the boring days.","Two weeks strong. Keep the chain going.","Breathe, brace, push.","The floor is always there. So are you.","A little sore today, a little stronger tomorrow.","Consistency beats intensity.","One fifth of the way. Look how far you've come.","Three weeks. This is who you are now.","Make your future self proud.","Good form first, more reps later.","You don't find time. You make it.","Phase one done. The foundation is set.","New phase, new challenge. You're ready.","Harder moves build a stronger you.","Four weeks of showing up. Respect.","Feel the burn, keep the form.","Thirty days. Most people quit by now. You didn't.","Motivation starts it. Habit finishes it.","Lower slow, push strong.","Your arms are learning. Keep teaching them.","Some days are just about not breaking the chain.","Five weeks. Your body is adapting.","Doubt less. Push more.","Today counts, even when it's hard.","Strong is a skill. You're practicing it.","Effort now, results later.","Forty days. You're building something real.","Keep the promises you make to yourself.","Six weeks of work is starting to show.","Your chest, your shoulders, your rules.","Tired is fine. Done is better.","Almost halfway. Don't slow down now.","Every set is proof you can.","Grind today, shine later.","You've done harder things than this.","Seven weeks. Look back at your Day 1 photo.","Halfway! Test your max and see how far you've come.","Phase three. Time to get stronger.","The second half is where the change shows.","Quiet work, loud results.","Fall down, get up, push up.","Fifty-five days of choosing yourself.","Eight weeks. Strength is your new normal.","Don't count the days. Make the days count.","The pain of effort beats the pain of regret.","You're not starting over. You're keeping going.","Sixty days. Three fifths done.","Every rep is an investment.","Strong mind, strong body.","Nine weeks of discipline.","Give your future self a reason to smile.","Hard sets build easy days.","Keep calm and push up.","Your limits are moving. Feel it?","Skip the excuse, not the workout.","Almost ten weeks. Unstoppable.","Seventy days. The finish line is in sight.","The middle is where finishers are made.","Form, focus, finish.","You didn't come this far to only come this far.","Small wins every day become big wins.","Phase three done. One phase left.","Final phase. Give it everything.","Eleven weeks. You're proof that habits work.","Hard is not the same as impossible.","Strong today, stronger tomorrow.","Eighty days. Only twenty to go.","Make it look easy by doing it every day.","You are the kind of person who finishes.","Each rep is a brick. Keep building.","Twelve weeks of grit.","Fifteen left. Don't stop now.","Champions train when nobody's watching.","Your old max is your new warm-up.","Keep the fire burning.","Feel how much stronger you are.","Ninety days. The last ten are yours.","Nine left. Finish the way you started: by showing up.","Push for the person who started on Day 1.","Every day you didn't quit led here.","Six to go. Stay sharp, stay safe.","Five days. You can almost touch it.","Four left. Make them count.","Three more. Strong body, stronger mind.","Two to go. Easy reps, heavy pride.","Tomorrow you finish. Rest well tonight.","Day 100. You did it. Test your max and celebrate."];
+const FLAME='<svg viewBox="0 0 56 64" aria-hidden="true"><path d="M28 2c3 10 15 17 15 33a15 15 0 0 1-30 0c0-8 4-13 8-17 0 6 3 9 6 10-2-9 0-18 1-26z" fill="#ff7a00"/><path d="M28 34c2 5 7 8 7 15a7 7 0 0 1-14 0c0-5 3-7 4-10 0 3 2 4 3 5 0-4-1-7 0-10z" fill="#ffe08a"/></svg>';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=t=>t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const t=parse(s);t.setDate(t.getDate()+n);return ymd(t)};
+const fmtD=s=>parse(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const fmt=n=>n.toLocaleString();
+
+let S={};try{S=JSON.parse(localStorage.getItem('pu100')||'{}')||{}}catch(e){}
+S.done=S.done||{};S.tests=S.tests||{};S.skips=S.skips||[];S.cd=S.cd||{};S.target=S.target||100;
+if(!S.start)S.start=ymd(new Date());
+if(!S.v){for(const d of Object.keys(S.done)){const ex=exOf0(+d),c=S.done[d]||[];if(!S.cd[d]&&ex.every((e,i)=>e[2]||c.includes(i)))S.cd[d]=addD(S.start,+d-1)}S.v=2;try{localStorage.setItem('pu100-backup',localStorage.getItem('pu100')||'')}catch(e){}}
+const save=()=>{S.ts=Date.now();try{localStorage.setItem('pu100',JSON.stringify(S))}catch(e){}};
+
+const today=()=>ymd(new Date());
+const phase=d=>PH.find(p=>d>=p.a&&d<=p.b);
+const isEasy=d=>d%7===0;
+function scale(list,t){
+  const tot=list.reduce((s,e)=>s+e[1],0),raw=list.map(e=>e[1]*t/tot),fl=raw.map(Math.floor);
+  let left=t-fl.reduce((s,x)=>s+x,0);
+  raw.map((r,i)=>[r-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){fl[i]++;left--}});
+  return list.map((e,i)=>[e[0],Math.max(1,fl[i])]);
+}
+function exOf(d){
+  const t=S.target;
+  if(isEasy(d))return[["Easy incline push-ups (hands on a bed or table)",t]];
+  const p=phase(d),main=p.ex.filter(e=>!e[2]),bonus=p.ex.filter(e=>e[2]);
+  return scale(main,t).concat(bonus.map(e=>[e[0],Math.max(5,Math.round(e[1]*Math.max(t,40)/100)),1]));
+}
+function exOf0(d){if(d%7===0)return[["",50]];const p=PH.find(x=>d>=x.a&&d<=x.b);return p.ex}
+const skipsUpTo=s=>S.skips.filter(k=>k>=S.start&&k<=s).length;
+const calDay=()=>Math.round((parse(today())-parse(S.start))/864e5)+1;
+const curDay=()=>calDay()-skipsUpTo(today());
+const todaySkipped=()=>S.skips.includes(today());
+const clampD=n=>Math.min(100,Math.max(1,n));
+const act=()=>todaySkipped()?curDay()+1:curDay();
+function planDate(d){return addD(todaySkipped()?addD(today(),1):today(),d-act())}
+const checked=d=>S.done[d]||[];
+function status(d){const ex=exOf(d),c=checked(d);if(!c.length)return'';const need=ex.map((e,i)=>e[2]?-1:i).filter(i=>i>=0);return need.every(i=>c.includes(i))?'done':'part'}
+const dayDone=d=>status(d)==='done';
+function streak(){
+  const D=new Set(Object.values(S.cd)),K=new Set(S.skips);let s=0,t=today();
+  if(!D.has(t))t=addD(t,-1);
+  while(t>=S.start){if(D.has(t))s++;else if(!K.has(t))break;t=addD(t,-1)}
+  return{n:s,lit:D.has(today())};
+}
+let sel=clampD(act());
+
+function renderTop(){
+  const t=S.target;
+  $('chips').innerHTML=[25,50,75,100].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${n===t}">${n}</button>`).join('');
+  $('custom').value=[25,50,75,100].includes(t)?'':t;
+  $('goalLine').textContent=`${t} push-ups a day, ${fmt(t*100)} in total.`;
+  $('start').value=S.start;
+}
+function renderBoard(){
+  const c=act();let h='';
+  for(let d=1;d<=100;d++){
+    const st=status(d),cl=['cell',st,isEasy(d)&&!st?'light':'',d===c?'today':'',d===sel?'sel':''].filter(Boolean).join(' ');
+    h+=`<button class="${cl}" data-d="${d}" aria-label="Day ${d}${st==='done'?', done':''}">${d}</button>`;
+  }
+  $('board').innerHTML=h;
+}
+function renderStats(){
+  let days=0,reps=0;
+  for(let d=1;d<=100;d++){if(dayDone(d))days++;const ex=exOf(d);for(const i of checked(d))if(ex[i]&&!ex[i][2])reps+=ex[i][1]}
+  const k=streak(),el=$('streak');
+  $('sStreak').textContent=k.n;
+  el.classList.toggle('off',k.n===0);el.classList.toggle('dim',k.n>0&&!k.lit);
+  $('streakTxt').textContent=k.n===0?'day streak. Finish today to light it.':k.lit?'day streak. Lit for today!':todaySkipped()?'day streak. Paused for today.':'day streak. Finish today to keep it.';
+  $('sDays').textContent=days;$('sReps').textContent=fmt(reps);$('sRepsL').textContent='of '+fmt(S.target*100)+' push-ups';
+  const c=act();
+  if(c<1){$('sToday').textContent='–';$('sTodayL').textContent='starts in '+(1-c)+' day'+(1-c>1?'s':'')}
+  else if(c>100){$('sToday').textContent='100';$('sTodayL').textContent='challenge finished'}
+  else{$('sToday').textContent=c;$('sTodayL').textContent=todaySkipped()?'tomorrow\'s day':'today\'s day'}
+  const end=planDate(100);
+  $('sEnd').textContent=parse(end).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  $('sEndL').textContent='finish date'+(S.skips.length?` (${S.skips.length} skip${S.skips.length>1?'s':''})`:'');
+  $('bar').style.width=days+'%';
+}
+function renderDay(){
+  const ex=exOf(sel),c=checked(sel),cur=act(),p=phase(sel);
+  $('quote').innerHTML='';$('quote').append(document.createTextNode(Q[sel-1]));
+  const sm=document.createElement('small');sm.textContent='Day '+sel+' motivation';$('quote').append(sm);
+  $('dTitle').textContent='Day '+sel+(isEasy(sel)?' · Easy day':'');
+  let when='';
+  if(S.cd[sel])when='Done '+fmtD(S.cd[sel]);
+  else if(sel>=cur)when=(sel===cur&&!todaySkipped()?'Today, ':'Planned for ')+fmtD(planDate(sel));
+  $('dSub').textContent=p.n+(when?' · '+when:'');
+  if(sel===cur&&todaySkipped()&&!c.length){
+    $('body').innerHTML='<div class="skipped">You skipped today. Day '+sel+' moves to tomorrow, so nothing is lost.</div>';
+  }else{
+    $('body').innerHTML='<ul class="list">'+ex.map((e,i)=>`<li><label><input type="checkbox" data-i="${i}"${c.includes(i)?' checked':''}><span class="nm">${e[0]}${e[2]?'<span class="tag">Bonus · traps</span>':''}</span><span class="rp">×${e[1]}</span></label></li>`).join('')+'</ul>';
+  }
+  const test=[1,50,100].includes(sel)?' Test your max regular push-ups in one set today and log it below.':'';
+  $('tip').textContent=(isEasy(sel)?'Easy day: do every rep slowly as incline push-ups so your joints can recover.':p.tip)+test;
+  $('msg').textContent=dayDone(sel)?'Day complete':'';
+  $('prev').disabled=sel===1;$('next').disabled=sel===100;
+  const canSkip=sel===cur&&!dayDone(sel)&&cur>=1&&cur<=100;
+  $('skip').hidden=!(canSkip||(todaySkipped()&&sel===cur));
+  $('skip').textContent=todaySkipped()?'Undo skip':'Skip today';
+  $('all').hidden=$('clear').hidden=sel===cur&&todaySkipped()&&!c.length;
+  const prevDay=cur-1,y=addD(today(),-1);
+  const showMiss=!todaySkipped()&&prevDay>=1&&prevDay<=99&&!checked(prevDay).length&&y>=S.start&&!S.skips.includes(y)&&!Object.values(S.cd).includes(y);
+  $('miss').classList.toggle('on',showMiss);
+  if(showMiss)$('missTxt').textContent=`Missed Day ${prevDay} yesterday? Skip it to do it today instead and keep your streak.`;
+}
+function renderTests(){for(const el of document.querySelectorAll('[data-t]'))el.value=S.tests[el.dataset.t]??''}
+function render(){renderTop();renderBoard();renderStats();renderDay()}
+
+let tt=0;
+function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+function afterChange(d,wasDone){
+  const now=dayDone(d);
+  if(now&&!wasDone){S.cd[d]=today();save();render();const k=streak();
+    if(k.lit){$('streak').classList.remove('pop');void $('streak').offsetWidth;$('streak').classList.add('pop');toast(FLAME+`<span>${k.n}-day streak! Day ${d} complete.</span>`)}else toast(`<span>Day ${d} complete.</span>`)}
+  else{if(!now&&wasDone)delete S.cd[d];save();render()}
+}
+
+$('board').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;sel=+b.dataset.d;render()});
+$('body').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const w=dayDone(sel);let c=checked(sel).filter(x=>x!==i);if(e.target.checked)c.push(i);if(c.length)S.done[sel]=c.sort((a,b)=>a-b);else delete S.done[sel];afterChange(sel,w)});
+$('all').addEventListener('click',()=>{const w=dayDone(sel);S.done[sel]=exOf(sel).map((e,i)=>i);afterChange(sel,w)});
+$('clear').addEventListener('click',()=>{const w=dayDone(sel);delete S.done[sel];afterChange(sel,w)});
+$('skip').addEventListener('click',()=>{
+  const t=today();
+  if(todaySkipped()){S.skips=S.skips.filter(k=>k!==t);toast('<span>Skip undone. Day '+act()+' is back for today.</span>')}
+  else{S.skips.push(t);toast('<span>Today skipped. Day '+act()+' moves to tomorrow.</span>')}
+  sel=clampD(act());save();render();
+});
+$('missBtn').addEventListener('click',()=>{S.skips.push(addD(today(),-1));sel=clampD(act());save();render();toast('<span>Yesterday skipped. Day '+sel+' is today.</span>')});
+$('prev').addEventListener('click',()=>{sel=clampD(sel-1);render()});
+$('next').addEventListener('click',()=>{sel=clampD(sel+1);render()});
+$('goToday').addEventListener('click',()=>{sel=clampD(act());render()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.target=+b.dataset.n;save();render()});
+$('custom').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(!v)return;S.target=Math.min(300,Math.max(10,v));save();render()});
+$('start').addEventListener('change',e=>{if(!e.target.value)return;S.start=e.target.value;sel=clampD(act());save();render()});
+for(const el of document.querySelectorAll('[data-t]'))el.addEventListener('change',()=>{const v=el.value===''?undefined:Math.max(0,parseInt(el.value,10)||0);if(v===undefined)delete S.tests[el.dataset.t];else S.tests[el.dataset.t]=v;save()});
+
+renderTests();render();
+const k0=streak();
+if(k0.n>0)setTimeout(()=>toast(FLAME+`<span>${k0.lit?`${k0.n}-day streak. Lit for today!`:`${k0.n}-day streak. Finish today's push-ups to make it ${k0.n+1}.`}</span>`),600);
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{})</script>
+</body></html>
